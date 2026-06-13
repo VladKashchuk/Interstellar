@@ -1,0 +1,24 @@
+/* Full-screen canvas layout — the 3D scene owns the whole viewport */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+}
+
+body {
+  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  color: #e8e6f0;
+  /* Prevent browser gestures (pull-to-refresh, overscroll) from fighting
+     with drag / pinch controls on touch devices */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+canvas {
+  display: block;
+}

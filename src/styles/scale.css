@@ -1,0 +1,193 @@
+/* ============================================================================
+   Scale Explorer — dedicated comparison experience. Reuses the educational
+   tokens (exploration.css) and the .exp-panel / .exp-nav components for a
+   consistent NASA-inspired look.
+   ========================================================================== */
+
+/* Entry point — sits in the exploration UI, left of the mode toggle. */
+.exp-scale-btn {
+  position: absolute;
+  top: 26px;
+  right: 232px;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 15px;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 11px;
+  border: 1px solid var(--exp-border);
+  background: var(--exp-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--exp-text);
+  font-family: var(--exp-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+  transition: border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
+}
+.exp-scale-btn:hover {
+  border-color: var(--exp-border-strong);
+  background: var(--exp-glass-strong);
+}
+.exp-scale-btn-icon {
+  font-size: 14px;
+  color: var(--exp-accent);
+}
+
+/* Full-screen mode overlay (above exploration z-10, below intro z-30). */
+.scale-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+.scale-root canvas {
+  display: block;
+}
+.scale-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-family: var(--exp-sans);
+  color: var(--exp-text);
+}
+
+/* Header reuses .exp-header tokens but is scoped here for clarity. */
+.scale-header {
+  max-width: 60vw;
+}
+
+/* Exit — top-right (no mode toggle in this mode, so the corner is free). */
+.scale-close {
+  position: absolute;
+  top: 26px;
+  right: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid var(--exp-border);
+  background: var(--exp-glass);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: var(--exp-text);
+  font-family: var(--exp-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  transition: border-color 0.3s ease, background 0.3s ease;
+}
+.scale-close:hover {
+  border-color: var(--exp-border-strong);
+  background: var(--exp-glass-strong);
+}
+.scale-close-icon {
+  font-size: 15px;
+  color: var(--exp-accent);
+}
+
+/* Scale-progression indicator — subtle, integrated, never dominant. */
+.scale-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 14px;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: rgba(156, 194, 255, 0.06);
+  border: 1px solid rgba(156, 194, 255, 0.16);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  color: var(--exp-text-dim);
+}
+.scale-compare b {
+  color: var(--exp-text);
+  font-weight: 600;
+}
+.scale-compare-arrow {
+  font-size: 9px;
+  line-height: 1;
+}
+.scale-compare.larger {
+  background: rgba(156, 194, 255, 0.08);
+  border-color: rgba(156, 194, 255, 0.22);
+}
+.scale-compare.larger .scale-compare-arrow {
+  color: var(--exp-accent);
+}
+.scale-compare.smaller .scale-compare-arrow {
+  color: var(--exp-warm);
+}
+
+/* Info card — same .exp-panel base; just the stat rows are scale-specific. */
+.scale-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(156, 194, 255, 0.1);
+}
+.scale-stat:first-child {
+  padding-top: 2px;
+}
+.scale-stat-label {
+  font-family: var(--exp-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--exp-text-dim);
+}
+.scale-stat-value {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--exp-text);
+}
+
+/* In-scene billboarded name chips (drei <Html>). */
+.scale-label {
+  font-family: var(--exp-sans);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 7px;
+  color: var(--exp-text-dim);
+  background: rgba(8, 11, 20, 0.42);
+  border: 1px solid var(--exp-border);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  user-select: none;
+  transition: color 0.35s ease, border-color 0.35s ease, background 0.35s ease;
+}
+.scale-label.is-active {
+  color: #fff;
+  border-color: var(--exp-border-strong);
+  background: var(--exp-glass-strong);
+  box-shadow: 0 0 0 1px rgba(156, 194, 255, 0.12), 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+@media (max-width: 720px) {
+  .exp-scale-btn {
+    top: auto;
+    bottom: 150px;
+    right: 18px;
+  }
+  .scale-header {
+    max-width: 78vw;
+  }
+  .scale-close {
+    top: 18px;
+    right: 18px;
+    padding: 8px 12px;
+    font-size: 11px;
+  }
+}

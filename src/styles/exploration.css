@@ -1,0 +1,562 @@
+/* ============================================================================
+   Educational Exploration Layer — premium NASA / Interstellar-inspired UI.
+   All surfaces are translucent dark glass so the 3D scene reads through them.
+   ========================================================================== */
+
+:root {
+  --exp-accent: #9cc2ff; /* cool instrument blue */
+  --exp-accent-strong: #c7dbff;
+  --exp-warm: #ffc27a; /* plasma warm accent */
+  --exp-glass: rgba(10, 14, 26, 0.55);
+  --exp-glass-strong: rgba(9, 12, 22, 0.82);
+  --exp-border: rgba(150, 178, 255, 0.18);
+  --exp-border-strong: rgba(160, 190, 255, 0.42);
+  --exp-text: #eaf0ff;
+  --exp-text-dim: rgba(199, 213, 245, 0.62);
+  --exp-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  --exp-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Full-viewport overlay that hosts every educational element. It lets clicks
+   fall through to the canvas (drag-to-rotate) except on interactive bits. */
+.exp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  font-family: var(--exp-sans);
+  color: var(--exp-text);
+  overflow: hidden;
+}
+.exp-overlay * {
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------- markers -- */
+
+.exp-connectors {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.exp-connector {
+  transition: opacity 0.45s ease;
+}
+
+/* Positioning shells are moved imperatively each frame (transform); the
+   center wrapper applies static −50% centering; the inner motion node owns the
+   look + Framer fade/scale. Splitting the three keeps imperative transforms,
+   centering and animation from overwriting one another. */
+.exp-anchor-shell,
+.exp-label-shell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform, opacity;
+}
+.exp-marker-center {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(-50%, -50%);
+}
+
+/* Glowing anchor point with a soft pulsing halo. */
+.exp-anchor {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.exp-anchor::before {
+  /* outer pulse halo */
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(156, 194, 255, 0.5), transparent 68%);
+  animation: exp-pulse 3.4s ease-in-out infinite;
+}
+.exp-anchor::after {
+  /* bright core dot */
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--exp-accent-strong);
+  box-shadow:
+    0 0 6px 1px rgba(156, 194, 255, 0.9),
+    0 0 14px 3px rgba(120, 160, 255, 0.5);
+}
+.exp-anchor.is-active::after {
+  background: #fff;
+  box-shadow:
+    0 0 8px 2px rgba(255, 220, 180, 0.95),
+    0 0 22px 6px rgba(255, 180, 120, 0.6);
+}
+.exp-anchor.is-active::before {
+  background: radial-gradient(circle, rgba(255, 194, 122, 0.6), transparent 68%);
+  animation-duration: 2.2s;
+}
+@keyframes exp-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.45);
+    opacity: 0.18;
+  }
+}
+
+/* Floating label chip. */
+.exp-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px 7px 9px;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+  border-radius: 9px;
+  background: var(--exp-glass);
+  border: 1px solid var(--exp-border);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 0.3s ease,
+    background 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.exp-label:hover,
+.exp-label.is-active {
+  border-color: var(--exp-border-strong);
+  background: var(--exp-glass-strong);
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(156, 194, 255, 0.12);
+}
+.exp-label-index {
+  font-family: var(--exp-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--exp-accent);
+  background: rgba(156, 194, 255, 0.12);
+  border: 1px solid rgba(156, 194, 255, 0.22);
+  border-radius: 5px;
+  padding: 2px 5px;
+}
+.exp-label.is-active .exp-label-index {
+  color: var(--exp-warm);
+  background: rgba(255, 194, 122, 0.14);
+  border-color: rgba(255, 194, 122, 0.3);
+}
+.exp-label-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--exp-text);
+}
+
+/* --------------------------------------------------------------- tooltip -- */
+
+.exp-tooltip {
+  position: absolute;
+  left: 50%;
+  width: 256px;
+  padding: 14px 15px;
+  border-radius: 12px;
+  background: var(--exp-glass-strong);
+  border: 1px solid var(--exp-border-strong);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow:
+    0 18px 50px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(156, 194, 255, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  pointer-events: none;
+  z-index: 3;
+}
+.exp-tooltip.below {
+  top: calc(50% + 26px);
+}
+.exp-tooltip.above {
+  bottom: calc(50% + 26px);
+}
+.exp-tooltip-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin: 0 0 6px;
+  color: var(--exp-accent-strong);
+}
+.exp-tooltip-desc {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0;
+  color: var(--exp-text);
+}
+.exp-tooltip-fact {
+  margin: 10px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid rgba(156, 194, 255, 0.14);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--exp-text-dim);
+}
+.exp-tooltip-fact b {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--exp-warm);
+  margin-bottom: 3px;
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ header HUD -- */
+
+.exp-header {
+  position: absolute;
+  top: 26px;
+  left: 30px;
+  pointer-events: none;
+}
+.exp-header-kicker {
+  font-family: var(--exp-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--exp-accent);
+  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.exp-header-kicker::before {
+  content: "";
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--exp-accent), transparent);
+}
+.exp-title {
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin: 0;
+  line-height: 1.05;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+}
+.exp-subtitle {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--exp-text-dim);
+  letter-spacing: 0.02em;
+}
+
+/* --------------------------------------------------------- control hints -- */
+
+.exp-hints {
+  position: absolute;
+  bottom: 26px;
+  left: 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  pointer-events: none;
+}
+.exp-hint {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--exp-text-dim);
+  letter-spacing: 0.02em;
+}
+.exp-hint-key {
+  font-family: var(--exp-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  color: var(--exp-accent);
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--exp-border);
+  background: rgba(10, 14, 26, 0.4);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  min-width: 58px;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------ mode toggle - */
+
+.exp-mode {
+  position: absolute;
+  top: 26px;
+  right: 30px;
+  display: flex;
+  padding: 4px;
+  gap: 3px;
+  border-radius: 11px;
+  background: var(--exp-glass);
+  border: 1px solid var(--exp-border);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+}
+.exp-mode-btn {
+  position: relative;
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--exp-text-dim);
+  font-family: var(--exp-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  padding: 8px 15px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.3s ease;
+  z-index: 1;
+  white-space: nowrap;
+}
+.exp-mode-btn.is-active {
+  color: #061018;
+}
+.exp-mode-pill {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--exp-accent-strong), var(--exp-accent));
+  box-shadow: 0 2px 12px rgba(156, 194, 255, 0.4);
+  z-index: 0;
+}
+
+/* -------------------------------------------------------------- info panel - */
+
+.exp-panel {
+  position: absolute;
+  top: 92px;
+  right: 30px;
+  bottom: 104px;
+  width: 348px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  background: var(--exp-glass-strong);
+  border: 1px solid var(--exp-border);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  backdrop-filter: blur(20px) saturate(1.15);
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  pointer-events: auto;
+  overflow: hidden;
+}
+.exp-panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 14px;
+  border-bottom: 1px solid rgba(156, 194, 255, 0.12);
+}
+.exp-panel-eyebrow {
+  font-family: var(--exp-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--exp-accent);
+  margin: 0 0 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.exp-panel-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--exp-warm);
+  box-shadow: 0 0 8px 2px rgba(255, 194, 122, 0.7);
+  animation: exp-blink 2.4s ease-in-out infinite;
+}
+@keyframes exp-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.exp-panel-title {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  margin: 0;
+}
+.exp-panel-close {
+  appearance: none;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--exp-border);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--exp-text-dim);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+  transition: all 0.25s ease;
+}
+.exp-panel-close:hover {
+  color: var(--exp-text);
+  border-color: var(--exp-border-strong);
+  background: rgba(255, 255, 255, 0.08);
+}
+.exp-panel-body {
+  padding: 16px 18px 20px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 194, 255, 0.3) transparent;
+}
+.exp-panel-body::-webkit-scrollbar {
+  width: 6px;
+}
+.exp-panel-body::-webkit-scrollbar-thumb {
+  background: rgba(156, 194, 255, 0.25);
+  border-radius: 3px;
+}
+.exp-section + .exp-section {
+  margin-top: 18px;
+}
+.exp-section-label {
+  font-family: var(--exp-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--exp-text-dim);
+  margin: 0 0 7px;
+}
+.exp-section-text {
+  font-size: 13px;
+  line-height: 1.62;
+  margin: 0;
+  color: var(--exp-text);
+}
+.exp-fact-card {
+  margin-top: 18px;
+  padding: 13px 14px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 194, 122, 0.08), rgba(255, 194, 122, 0.02));
+  border: 1px solid rgba(255, 194, 122, 0.2);
+}
+.exp-fact-card .exp-section-label {
+  color: var(--exp-warm);
+}
+.exp-fact-card .exp-section-text {
+  font-size: 12.5px;
+  color: rgba(255, 232, 210, 0.92);
+}
+.exp-panel-foot {
+  margin-top: auto;
+  padding: 12px 18px;
+  border-top: 1px solid rgba(156, 194, 255, 0.12);
+  font-family: var(--exp-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--exp-text-dim);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ------------------------------------------------------- marker navigation - */
+
+.exp-nav {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  /* horizontal centering is applied via Framer's x:-50% (see MarkerNavigation)
+     so the entrance animation doesn't clobber a CSS transform */
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 13px;
+  background: var(--exp-glass);
+  border: 1px solid var(--exp-border);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+.exp-nav-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  color: var(--exp-text);
+  font-family: var(--exp-sans);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  padding: 9px 14px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.25s ease, color 0.25s ease;
+}
+.exp-nav-btn:hover {
+  background: rgba(156, 194, 255, 0.1);
+}
+.exp-nav-arrow {
+  font-size: 14px;
+  color: var(--exp-accent);
+}
+.exp-nav-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 132px;
+  padding: 2px 10px;
+  border-left: 1px solid rgba(156, 194, 255, 0.12);
+  border-right: 1px solid rgba(156, 194, 255, 0.12);
+}
+.exp-nav-index {
+  font-family: var(--exp-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--exp-accent);
+}
+.exp-nav-name {
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* ----------------------------------------------------------------- mobile -- */
+
+@media (max-width: 720px) {
+  .exp-header { top: 18px; left: 18px; }
+  .exp-mode { top: 18px; right: 18px; }
+  .exp-hints { display: none; } /* freed for the panel; gestures are intuitive */
+  .exp-panel {
+    top: auto;
+    right: 12px;
+    left: 12px;
+    bottom: 92px;
+    width: auto;
+    max-height: 44vh;
+  }
+  .exp-nav { bottom: 18px; gap: 0; }
+  .exp-nav-btn span:not(.exp-nav-arrow) { display: none; } /* arrows only */
+  .exp-nav-center { min-width: 120px; }
+}
